@@ -18,6 +18,14 @@ A progressive React Native (Expo + TypeScript) campus essentials browsing app.
 - Added `src/components/CategoryCard.tsx` accepting `category: Category` and `onPress: (category: Category) => void`, with an accessible `Pressable`, remote `Image`, and fallback initial badge if an image fails to load.
 - Extended `src/app/index.tsx` with controlled `searchQuery` state (`useState`), a conditional **Clear** button, a `"Searching for: ..."` preview when `searchQuery.trim()` is non-empty, a 2-column `flexWrap` grid rendered via `categories.map`, and an `Alert.alert` on category tap.
 
+## Assignment 3 — Category Navigation
+
+### Summary of Changes
+- Updated `src/app/_layout.tsx` to use Expo Router `Stack` with `(tabs)` and `category/[id]`.
+- Moved tab screens into `src/app/(tabs)/` (`_layout.tsx`, `index.tsx`, `explore.tsx`), preserving `AppTabs` (Home and Explore).
+- Created `src/app/category/[id].tsx` using `useLocalSearchParams`, `categories.find`, `Stack.Screen` title (`category?.name ?? 'Category'`), a `"Products coming next"` placeholder, and a `"Category not found"` fallback view for unknown IDs.
+- Updated `src/app/(tabs)/index.tsx` to navigate via `useRouter().push({ pathname: '/category/[id]', params: { id: category.id } })`.
+
 ### Run Locally
 ```bash
 cd campusstore-mobile

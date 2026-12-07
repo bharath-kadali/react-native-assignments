@@ -11,6 +11,13 @@ A progressive React Native (Expo + TypeScript) campus essentials browsing app.
 - Added an uncontrolled search `TextInput` with an informative placeholder.
 - Added a `ScrollView` containing a campus essentials overview card and the **"Shop by Category"** section with introductory text.
 
+## Assignment 2 — Interactive Home + Data-Driven Categories
+
+### Summary of Changes
+- Added `src/data/categories.ts` exporting the `Category` type (`id`, `name`, `image`) and 6 campus categories.
+- Added `src/components/CategoryCard.tsx` accepting `category: Category` and `onPress: (category: Category) => void`, with an accessible `Pressable`, remote `Image`, and fallback initial badge if an image fails to load.
+- Extended `src/app/index.tsx` with controlled `searchQuery` state (`useState`), a conditional **Clear** button, a `"Searching for: ..."` preview when `searchQuery.trim()` is non-empty, a 2-column `flexWrap` grid rendered via `categories.map`, and an `Alert.alert` on category tap.
+
 ### Run Locally
 ```bash
 cd campusstore-mobile

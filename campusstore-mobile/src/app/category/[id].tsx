@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
   Alert,
+  FlatList,
   Image,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -64,46 +64,52 @@ export default function CategoryDetailScreen() {
           </View>
         </View>
       ) : (
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
+        <FlatList
+          data={categoryProducts}
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          columnWrapperStyle={styles.columnWrapper}
+          contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.bannerCard}>
-            {imageFailed ? (
-              <View style={styles.imageFallback}>
-                <Text style={styles.fallbackLetter}>
-                  {category.name.charAt(0).toUpperCase()}
+          renderItem={({ item }) => (
+            <ProductCard product={item} onAdd={handleAdd} />
+          )}
+          ListHeaderComponent={
+            <View style={styles.bannerCard}>
+              {imageFailed ? (
+                <View style={styles.imageFallback}>
+                  <Text style={styles.fallbackLetter}>
+                    {category.name.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              ) : (
+                <Image
+                  source={{ uri: category.image }}
+                  style={styles.bannerImage}
+                  resizeMode="cover"
+                  onError={() => setImageFailed(true)}
+                />
+              )}
+              <View style={styles.bannerText}>
+                <Text style={styles.categoryEyebrow}>CATEGORY</Text>
+                <Text style={styles.categoryTitle}>{category.name}</Text>
+                <Text style={styles.itemCount}>
+                  {categoryProducts.length}{' '}
+                  {categoryProducts.length === 1 ? 'item' : 'items'} available
                 </Text>
               </View>
-            ) : (
-              <Image
-                source={{ uri: category.image }}
-                style={styles.bannerImage}
-                resizeMode="cover"
-                onError={() => setImageFailed(true)}
-              />
-            )}
-            <View style={styles.bannerText}>
-              <Text style={styles.categoryEyebrow}>CATEGORY</Text>
-              <Text style={styles.categoryTitle}>{category.name}</Text>
-              <Text style={styles.itemCount}>
-                {categoryProducts.length}{' '}
-                {categoryProducts.length === 1 ? 'item' : 'items'} available
+            </View>
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyTitle}>No products yet</Text>
+              <Text style={styles.emptyBody}>
+                {category.name} currently has zero items in stock. Check back
+                soon for new campus essentials.
               </Text>
             </View>
-          </View>
-
-          <View style={styles.productList}>
-            {categoryProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onAdd={handleAdd}
-              />
-            ))}
-          </View>
-        </ScrollView>
+          }
+        />
       )}
     </SafeAreaView>
   );
@@ -114,13 +120,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 20,
-    gap: 16,
+  listContent: {
+    padding: 16,
     paddingBottom: 32,
+  },
+  columnWrapper: {
+    justifyContent: 'space-between',
+    marginBottom: 12,
   },
   bannerCard: {
     backgroundColor: '#FFFFFF',
@@ -128,6 +134,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
     overflow: 'hidden',
+    marginBottom: 16,
   },
   bannerImage: {
     width: '100%',
@@ -165,8 +172,25 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#64748B',
   },
-  productList: {
-    gap: 14,
+  emptyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  emptyBody: {
+    fontSize: 14,
+    color: '#475569',
+    textAlign: 'center',
+    lineHeight: 20,
   },
   notFoundContainer: {
     flex: 1,

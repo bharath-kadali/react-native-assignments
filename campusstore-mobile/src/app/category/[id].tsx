@@ -1,16 +1,36 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
+import { ProductCard } from '@/components/ProductCard';
 import { categories } from '@/data/categories';
+import { products, type Product } from '@/data/products';
 
 export default function CategoryDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const categoryId = Array.isArray(id) ? id[0] : id;
   const category = categories.find((item) => item.id === categoryId);
+  const categoryProducts = products.filter(
+    (product) => product.categoryId === categoryId
+  );
   const [imageFailed, setImageFailed] = useState(false);
+
+  function handleAdd(product: Product) {
+    Alert.alert(
+      'Cart Coming Soon',
+      `${product.name} (₹${product.price}) — cart functionality is coming soon!`
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
@@ -44,7 +64,11 @@ export default function CategoryDetailScreen() {
           </View>
         </View>
       ) : (
-        <View style={styles.content}>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.bannerCard}>
             {imageFailed ? (
               <View style={styles.imageFallback}>
@@ -63,18 +87,23 @@ export default function CategoryDetailScreen() {
             <View style={styles.bannerText}>
               <Text style={styles.categoryEyebrow}>CATEGORY</Text>
               <Text style={styles.categoryTitle}>{category.name}</Text>
-              <Text style={styles.categoryIdText}>ID: {category.id}</Text>
+              <Text style={styles.itemCount}>
+                {categoryProducts.length}{' '}
+                {categoryProducts.length === 1 ? 'item' : 'items'} available
+              </Text>
             </View>
           </View>
 
-          <View style={styles.placeholderCard}>
-            <Text style={styles.placeholderTitle}>Products coming next</Text>
-            <Text style={styles.placeholderBody}>
-              Campus inventory for {category.name} will be listed here in the
-              next milestone. Use the back button to return to Home.
-            </Text>
+          <View style={styles.productList}>
+            {categoryProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onAdd={handleAdd}
+              />
+            ))}
           </View>
-        </View>
+        </ScrollView>
       )}
     </SafeAreaView>
   );
@@ -85,10 +114,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  content: {
+  scrollView: {
     flex: 1,
+  },
+  scrollContent: {
     padding: 20,
     gap: 16,
+    paddingBottom: 32,
   },
   bannerCard: {
     backgroundColor: '#FFFFFF',
@@ -99,12 +131,12 @@ const styles = StyleSheet.create({
   },
   bannerImage: {
     width: '100%',
-    height: 170,
+    height: 150,
     backgroundColor: '#E2E8F0',
   },
   imageFallback: {
     width: '100%',
-    height: 170,
+    height: 150,
     backgroundColor: '#DBEAFE',
     alignItems: 'center',
     justifyContent: 'center',
@@ -129,27 +161,12 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0F172A',
   },
-  categoryIdText: {
+  itemCount: {
     fontSize: 13,
     color: '#64748B',
   },
-  placeholderCard: {
-    backgroundColor: '#EFF6FF',
-    borderRadius: 16,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    gap: 8,
-  },
-  placeholderTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  placeholderBody: {
-    fontSize: 14,
-    color: '#334155',
-    lineHeight: 21,
+  productList: {
+    gap: 14,
   },
   notFoundContainer: {
     flex: 1,

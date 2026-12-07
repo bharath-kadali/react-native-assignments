@@ -26,6 +26,13 @@ A progressive React Native (Expo + TypeScript) campus essentials browsing app.
 - Created `src/app/category/[id].tsx` using `useLocalSearchParams`, `categories.find`, `Stack.Screen` title (`category?.name ?? 'Category'`), a `"Products coming next"` placeholder, and a `"Category not found"` fallback view for unknown IDs.
 - Updated `src/app/(tabs)/index.tsx` to navigate via `useRouter().push({ pathname: '/category/[id]', params: { id: category.id } })`.
 
+## Assignment 4 — Product Data and Reusable Cards
+
+### Summary of Changes
+- Added `src/data/products.ts` exporting the `Product` type (`id`, `categoryId`, `name`, `price`, `quantity`, `image`) and 12 campus products (2 per category across all 6 categories).
+- Added `src/components/ProductCard.tsx` accepting `product: Product` and `onAdd: (product: Product) => void`, displaying a 2-line max product name, image with fallback, pack size/quantity, `₹` price, and an `ADD` `Pressable`.
+- Updated `src/app/category/[id].tsx` to filter `products` by `categoryId`, render `ProductCard`s inside a `ScrollView` with stable `product.id` keys, trigger a product-specific `"Cart Coming Soon"` `Alert` on `ADD`, and preserve `"Category not found"` handling for unknown IDs.
+
 ### Run Locally
 ```bash
 cd campusstore-mobile

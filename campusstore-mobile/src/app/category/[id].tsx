@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Image,
@@ -12,18 +13,130 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ProductCard } from '@/components/ProductCard';
-import { categories } from '@/data/categories';
-import { products, type Product } from '@/data/products';
+import type { Category } from '@/types/category';
+import type { Product } from '@/types/product';
+import { supabase, supabaseConfigError } from '../../../utils/supabase';
+
+type EmptyGridCell = {
+  id: string;
+  isEmptyPlaceholder: true;
+};
+
+type GridItem = Product | EmptyGridCell;
 
 export default function CategoryDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const categoryId = Array.isArray(id) ? id[0] : id;
-  const category = categories.find((item) => item.id === categoryId);
-  const categoryProducts = products.filter(
-    (product) => product.categoryId === categoryId
-  );
+
+  const [category, setCategory] = useState<Category | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadCategoryAndProducts() {
+      setLoading(true);
+      setCategory(null);
+      setProducts([]);
+      setErrorMessage(null);
+      setImageFailed(false);
+
+      if (!categoryId || !/^\d+$/.test(categoryId)) {
+        if (isMounted) {
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (supabaseConfigError || !supabase) {
+        if (isMounted) {
+          setErrorMessage(
+            supabaseConfigError ?? 'Supabase client is not configured.'
+          );
+          setLoading(false);
+        }
+        return;
+      }
+
+      const numericId = Number(categoryId);
+
+      try {
+        const [categoryRes, productsRes] = await Promise.all([
+          supabase
+            .from('category')
+            .select('id, name, image')
+            .eq('id', numericId)
+            .maybeSingle(),
+          supabase
+            .from('products')
+            .select('id, name, image, category_id, quantity, price')
+            .eq('category_id', numericId)
+            .order('id', { ascending: true }),
+        ]);
+
+        if (!isMounted) return;
+
+        if (categoryRes.error) {
+          setErrorMessage(
+            categoryRes.error.message || 'Unable to load category details.'
+          );
+          return;
+        }
+
+        if (productsRes.error) {
+          setErrorMessage(
+            productsRes.error.message || 'Unable to load category products.'
+          );
+          return;
+        }
+
+        if (!categoryRes.data) {
+          setCategory(null);
+          setProducts([]);
+          return;
+        }
+
+        const normalizedCategory: Category = {
+          id: String(categoryRes.data.id),
+          name: String(categoryRes.data.name),
+          image: String(categoryRes.data.image),
+        };
+
+        const normalizedProducts: Product[] = (productsRes.data ?? []).map(
+          (row) => ({
+            id: String(row.id),
+            category_id: String(row.category_id),
+            name: String(row.name),
+            price: Number(row.price),
+            quantity: String(row.quantity),
+            image: String(row.image),
+          })
+        );
+
+        setCategory(normalizedCategory);
+        setProducts(normalizedProducts);
+      } catch (err) {
+        if (!isMounted) return;
+        const message =
+          err instanceof Error ? err.message : 'Unexpected network error.';
+        setErrorMessage(message);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadCategoryAndProducts();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [categoryId]);
 
   function handleAdd(product: Product) {
     Alert.alert(
@@ -32,13 +145,49 @@ export default function CategoryDetailScreen() {
     );
   }
 
+  function handleBackHome() {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  }
+
+  const gridData: GridItem[] =
+    products.length % 2 === 1
+      ? [...products, { id: '__empty-cell__', isEmptyPlaceholder: true }]
+      : products;
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
 
-      {!category ? (
-        <View style={styles.notFoundContainer}>
-          <View style={styles.notFoundCard}>
+      {loading ? (
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color="#1D4ED8" />
+          <Text style={styles.loadingText}>Loading category products...</Text>
+        </View>
+      ) : errorMessage ? (
+        <View style={styles.centerContainer}>
+          <View style={[styles.statusCard, styles.errorCard]}>
+            <Text style={styles.errorTitle}>Could not load category</Text>
+            <Text style={styles.errorBody}>{errorMessage}</Text>
+            <Pressable
+              style={({ pressed }) => [
+                styles.backButton,
+                pressed && styles.backButtonPressed,
+              ]}
+              onPress={handleBackHome}
+              accessibilityRole="button"
+              accessibilityLabel="Back to Home"
+            >
+              <Text style={styles.backButtonText}>Back to Home</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : !category ? (
+        <View style={styles.centerContainer}>
+          <View style={styles.statusCard}>
             <Text style={styles.notFoundBadge}>404</Text>
             <Text style={styles.notFoundTitle}>Category not found</Text>
             <Text style={styles.notFoundBody}>
@@ -49,13 +198,7 @@ export default function CategoryDetailScreen() {
                 styles.backButton,
                 pressed && styles.backButtonPressed,
               ]}
-              onPress={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.replace('/');
-                }
-              }}
+              onPress={handleBackHome}
               accessibilityRole="button"
               accessibilityLabel="Back to Home"
             >
@@ -65,15 +208,18 @@ export default function CategoryDetailScreen() {
         </View>
       ) : (
         <FlatList
-          data={categoryProducts}
+          data={gridData}
           keyExtractor={(item) => item.id}
           numColumns={2}
           columnWrapperStyle={styles.columnWrapper}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <ProductCard product={item} onAdd={handleAdd} />
-          )}
+          renderItem={({ item }) => {
+            if ('isEmptyPlaceholder' in item) {
+              return <View style={styles.emptyGridCell} />;
+            }
+            return <ProductCard product={item} onAdd={handleAdd} />;
+          }}
           ListHeaderComponent={
             <View style={styles.bannerCard}>
               {imageFailed ? (
@@ -94,8 +240,8 @@ export default function CategoryDetailScreen() {
                 <Text style={styles.categoryEyebrow}>CATEGORY</Text>
                 <Text style={styles.categoryTitle}>{category.name}</Text>
                 <Text style={styles.itemCount}>
-                  {categoryProducts.length}{' '}
-                  {categoryProducts.length === 1 ? 'item' : 'items'} available
+                  {products.length}{' '}
+                  {products.length === 1 ? 'item' : 'items'} available
                 </Text>
               </View>
             </View>
@@ -127,6 +273,10 @@ const styles = StyleSheet.create({
   columnWrapper: {
     justifyContent: 'space-between',
     marginBottom: 12,
+  },
+  emptyGridCell: {
+    flex: 1,
+    maxWidth: '48.5%',
   },
   bannerCard: {
     backgroundColor: '#FFFFFF',
@@ -192,12 +342,19 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
   },
-  notFoundContainer: {
+  centerContainer: {
     flex: 1,
     padding: 20,
     justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
   },
-  notFoundCard: {
+  loadingText: {
+    fontSize: 14,
+    color: '#475569',
+  },
+  statusCard: {
+    width: '100%',
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 24,
@@ -205,6 +362,21 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     alignItems: 'center',
     gap: 10,
+  },
+  errorCard: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#B91C1C',
+  },
+  errorBody: {
+    fontSize: 14,
+    color: '#991B1B',
+    textAlign: 'center',
+    lineHeight: 20,
   },
   notFoundBadge: {
     fontSize: 13,

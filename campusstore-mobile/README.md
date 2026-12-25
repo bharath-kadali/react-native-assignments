@@ -1,49 +1,62 @@
 # CampusStore Mobile
 
-A progressive React Native (Expo + TypeScript) campus essentials browsing app.
+A progressive React Native (Expo + TypeScript) campus essentials browsing app backed by Supabase/PostgreSQL.
 
-## Navigation Flow
+## Architecture & Navigation Flow
 
 ```text
 Root Stack (src/app/_layout.tsx)
  ├── (tabs) [headerShown: false]
- │    ├── index.tsx   (Home: header, controlled search preview, 2-col category grid)
+ │    ├── index.tsx   (Home: header, controlled search preview, live Supabase category grid)
  │    └── explore.tsx (Explore tab)
- └── category/[id].tsx (Dynamic category detail: 2-col FlatList, empty & 404 states)
+ └── category/[id].tsx (Dynamic category detail: Promise.all + maybeSingle + 2-col FlatList)
 ```
 
 ## Folder Tree
 
 ```text
-src/
-  app/
-    _layout.tsx
-    (tabs)/
+campusstore-mobile/
+  database/
+    schema.sql
+    seed.sql
+    queries.sql
+    permissions.sql
+  utils/
+    supabase.ts
+  src/
+    app/
       _layout.tsx
-      index.tsx
-      explore.tsx
-    category/
-      [id].tsx
-  components/
-    CategoryCard.tsx
-    ProductCard.tsx
-  data/
-    categories.ts
-    products.ts
+      (tabs)/
+        _layout.tsx
+        index.tsx
+        explore.tsx
+      category/
+        [id].tsx
+    components/
+      CategoryCard.tsx
+      ProductCard.tsx
+    types/
+      category.ts
+      product.ts
+  .env.example
+  .gitignore
+  README.md
 ```
 
 ## TypeScript Models
 
 ```ts
+// src/types/category.ts
 export type Category = {
   id: string;
   name: string;
   image: string;
 };
 
+// src/types/product.ts
 export type Product = {
   id: string;
-  categoryId: string;
+  category_id: string;
   name: string;
   price: number;
   quantity: string;
@@ -51,49 +64,39 @@ export type Product = {
 };
 ```
 
+## Database Schema & Security Model (Assignments 6–8)
+
+- **One-to-many relationship (`category` 1 -> N `products`)**:
+  - `public.products.category_id` is a `NOT NULL` foreign key referencing `public.category(id)` with `ON DELETE RESTRICT`, preventing orphan products or deleting a referenced category.
+  - `products.price` is `NUMERIC(10, 2) NOT NULL CHECK (price >= 0)`.
+- **Three layers of protection**:
+  1. **Table exposure (Data API)**: Exposes `public.category` and `public.products` over HTTP.
+  2. **Operation privileges (`GRANT` / `REVOKE`)**: `anon` and `authenticated` have `SELECT` only; `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE` are revoked.
+  3. **Row Level Security (`RLS`)**: Enabled on both tables with read-only `FOR SELECT` policies (`database/permissions.sql`).
+- **Environment variables**:
+  - Copy `.env.example` to `.env` and fill in your project URL and **publishable** key (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY`).
+  - Never commit `.env`, database passwords, or `service_role`/secret keys.
+
 ## Milestone History
 
 - **Assignment 1 — Foundation**: Static `CampusStore` Home screen with `SafeAreaView`, Flexbox header, uncontrolled search `TextInput`, and `ScrollView` intro.
-- **Assignment 2 — Interactive Home + Categories**: Controlled `searchQuery` with conditional Clear button and `"Searching for: ..."` preview, `categories.ts`, `CategoryCard.tsx`, and 2-column `flexWrap` grid.
-- **Assignment 3 — Category Navigation**: Root `Stack` + `(tabs)` layout, `useRouter().push('/category/[id]')`, `useLocalSearchParams`, `categories.find`, and `"Category not found"` fallback.
-- **Assignment 4 — Product Data + Reusable Cards**: `products.ts` (12 items across 6 categories), `ProductCard.tsx`, `categoryId` filtering, `₹` price formatting, and `"Cart Coming Soon"` `Alert`.
-- **Assignment 5 — Complete Browsing Experience**: Replaced `ScrollView` + `map` on `category/[id].tsx` with a 2-column `FlatList` (`numColumns={2}`, `columnWrapperStyle`, `keyExtractor`, `ListHeaderComponent`, `ListEmptyComponent`) and distinct `"Category not found"` handling.
-- **Assignment 6 — Build the CampusStore Database**: Added `database/schema.sql` defining `public.category` and `public.products` with identity primary keys, constraints, foreign-key protection, and Row Level Security enabled, plus `.env.example` and `.gitignore` protection for `.env`.
-- **Assignment 7 — Seed and Query a Real Campus Catalogue**: Added `database/seed.sql` (6 categories and 16 distinct products resolved dynamically by category name, including odd-count categories and items below ₹100) and `database/queries.sql` covering all 7 SQL exercises.
-- **Assignment 8 — Secure and Test the CampusStore Data API**: Added `database/permissions.sql` configuring read-only `SELECT` grants for `anon` and `authenticated`, revoking write privileges, and enabling public-read RLS policies on `category` and `products`.
-- **Assignment 9 — Connect Expo and Load Live Categories**: Installed `@supabase/supabase-js`, added `utils/supabase.ts` using `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY`, moved `Category` to `src/types/category.ts`, and updated `HomeScreen` to fetch live categories with loading, error, and empty states. *(Intermediate checkpoint: `src/app/category/[id].tsx` temporarily uses aligned local IDs `'1'`–`'6'` for local products until Assignment 10.)*
-
-## Security Model (Assignment 8)
-
-- **Why client apps use only the publishable key**:
-  - The database password and secret/`service_role` key bypass RLS and grant full administrative access, so they must never appear in mobile code, `.env.example`, Postman screenshots, or git history.
-  - The publishable (`anon`) key is safe to ship in the client bundle because every request is constrained by PostgreSQL grants and RLS policies.
-- **Three layers of protection**:
-  1. **Table exposure (Data API)**: Controls which schemas/tables are reachable over HTTP (`public` schema with `category` and `products`).
-  2. **Operation privileges (`GRANT` / `REVOKE`)**: Controls which SQL commands (`SELECT` only; `INSERT`/`UPDATE`/`DELETE` revoked) the `anon` and `authenticated` roles are permitted to execute.
-  3. **Row Level Security (`RLS` policies)**: Controls which rows are visible or modifiable per role (`FOR SELECT TO anon, authenticated USING (true)` on intentionally public catalogue rows).
-
-## Database Schema (Assignment 6)
-
-Reproducible SQL lives in `database/schema.sql`.
-
-- **One-to-many relationship (`category` 1 -> N `products`)**:
-  - One row in `public.category` can be referenced by many rows in `public.products` through `products.category_id`.
-  - `products.category_id` is a `NOT NULL` foreign key referencing `public.category(id)` with `ON DELETE RESTRICT`, preventing orphan products or accidental deletion of a category that still has products.
-- **Constraints & Security**:
-  - Both tables use `BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY`.
-  - `category.name` is `NOT NULL UNIQUE`; `category.image`, `products.name`, `products.image`, and `products.quantity` are `NOT NULL`.
-  - `products.price` uses `NUMERIC(10, 2) NOT NULL CHECK (price >= 0)` to reject negative prices.
-  - Row Level Security (`RLS`) is enabled on both `public.category` and `public.products` with no broad write policies.
-  - Environment placeholders are stored in `.env.example` (`.env` is gitignored; never commit database passwords or secret keys).
+- **Assignment 2 — Interactive Home + Categories**: Controlled `searchQuery` with Clear button and `"Searching for: ..."` preview, `CategoryCard.tsx`, and 2-column `flexWrap` grid.
+- **Assignment 3 — Category Navigation**: Root `Stack` + `(tabs)` layout, `useRouter().push('/category/[id]')`, `useLocalSearchParams`, and `"Category not found"` fallback.
+- **Assignment 4 — Product Data + Reusable Cards**: `ProductCard.tsx`, `category_id` filtering, `₹` price formatting, and `"Cart Coming Soon"` `Alert`.
+- **Assignment 5 — Complete Browsing Experience**: Two-column `FlatList` (`numColumns={2}`, `columnWrapperStyle`, `keyExtractor`, `ListHeaderComponent`, `ListEmptyComponent`).
+- **Assignment 6 — Build the CampusStore Database**: `database/schema.sql`, `.env.example`, and `.gitignore` protection for `.env`.
+- **Assignment 7 — Seed and Query a Real Campus Catalogue**: `database/seed.sql` (6 categories, 16 products) and `database/queries.sql`.
+- **Assignment 8 — Secure and Test the CampusStore Data API**: `database/permissions.sql` and Postman read/denied-write verification.
+- **Assignment 9 — Connect Expo and Load Live Categories**: `@supabase/supabase-js`, `utils/supabase.ts`, `src/types/category.ts`, and live `HomeScreen` fetch with loading/error/empty states.
+- **Assignment 10 — Complete the Live Product Catalogue**: `src/types/product.ts` (`category_id`), `Promise.all` + `maybeSingle` live queries in `category/[id].tsx`, layout-only empty grid cell for odd product counts, and removal of all local mock data files.
 
 ## Test Scenarios
-1. **Home search & preview**: Type `"lamp"` -> `"Searching for: lamp"` appears and **Clear** resets it; spaces-only hides the preview.
-2. **Category navigation & 2-column FlatList**: Tap any category -> header title updates, 2-column `ProductCard` grid renders only that category's items.
-3. **ADD alert**: Tap **ADD** on a product -> `"Cart Coming Soon"` alert shows the product name and `₹` price.
-4. **Empty category state**: Temporarily filter `categoryProducts` to `[]` (or add a category with 0 products) -> `ListEmptyComponent` renders `"No products yet"`.
-5. **Invalid category route**: Navigate to `/category/999` -> renders `"Category not found"` with `"Back to Home"` button.
-6. **Tabs & Back**: Switch between **Home** and **Explore** tabs and navigate back from `category/[id]` cleanly.
+1. **Live categories & products**: Open **Home**, tap any category (e.g., an odd-count category with 3 items), and verify all matching products render in equal-width 2-column cards without stretching the last card.
+2. **Real-time DB updates**: Edit a product's name or price (or insert a new product) in Supabase Table Editor, reopen the category, and verify the update appears without editing source files.
+3. **Empty category vs. invalid ID**: Open a valid category with 0 products (`"No products yet"`) vs. `/category/999` (`"Category not found"`) vs. non-numeric `/category/abc` (`"Category not found"`).
+4. **Error handling**: Temporarily clear `.env` and restart Expo -> readable config error renders without crashing.
+5. **Regression**: Verify **ADD** `"Cart Coming Soon"` alert, **Home** search preview + **Clear**, **Explore** tab, and **Back** navigation.
+6. **Image URL note**: External Unsplash image URLs require internet access on the device/emulator; `CategoryCard`, `ProductCard`, and `category/[id].tsx` include accessible initial-letter fallbacks if an image fails to load.
 
 ## Screenshots
 - Add 2 screenshots of the running app here before submission.
@@ -101,6 +104,9 @@ Reproducible SQL lives in `database/schema.sql`.
 ## Run Locally
 ```bash
 cd campusstore-mobile
+cp .env.example .env
+# Fill in EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY in .env
+npm install
 npx expo start -c
 ```
 Open in **Expo Go** (scan QR code), press `a` for Android emulator, `i` for iOS simulator, or `w` for web.

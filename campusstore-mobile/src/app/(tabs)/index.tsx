@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,12 +13,73 @@ import { useRouter } from 'expo-router';
 
 import { CategoryCard } from '@/components/CategoryCard';
 import { BottomTabInset } from '@/constants/theme';
-import { categories, type Category } from '@/data/categories';
+import type { Category } from '@/types/category';
+import { supabase, supabaseConfigError } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const trimmedQuery = searchQuery.trim();
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadCategories() {
+      if (supabaseConfigError || !supabase) {
+        if (isMounted) {
+          setErrorMessage(
+            supabaseConfigError ?? 'Supabase client is not configured.'
+          );
+          setLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('category')
+          .select('id, name, image')
+          .order('id', { ascending: true });
+
+        if (!isMounted) return;
+
+        if (error) {
+          setErrorMessage(error.message || 'Unable to load categories.');
+          setCategories([]);
+          return;
+        }
+
+        const normalized: Category[] = (data ?? []).map((row) => ({
+          id: String(row.id),
+          name: String(row.name),
+          image: String(row.image),
+        }));
+
+        setCategories(normalized);
+        setErrorMessage(null);
+      } catch (err) {
+        if (!isMounted) return;
+        const message =
+          err instanceof Error ? err.message : 'Unexpected network error.';
+        setErrorMessage(message);
+        setCategories([]);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadCategories();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   function handleCategoryPress(category: Category) {
     router.push({
@@ -72,7 +134,8 @@ export default function HomeScreen() {
         {trimmedQuery.length > 0 && (
           <View style={styles.searchPreview}>
             <Text style={styles.searchPreviewText}>
-              Searching for: <Text style={styles.searchPreviewQuery}>{trimmedQuery}</Text>
+              Searching for:{' '}
+              <Text style={styles.searchPreviewQuery}>{trimmedQuery}</Text>
             </Text>
           </View>
         )}
@@ -96,19 +159,39 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Shop by Category</Text>
           <Text style={styles.sectionIntro}>
-            Tap a category below to preview campus essentials for your dorm,
+            Tap a category below to browse campus essentials for your dorm,
             classes, and study sessions.
           </Text>
 
-          <View style={styles.categoryGrid}>
-            {categories.map((category) => (
-              <CategoryCard
-                key={category.id}
-                category={category}
-                onPress={handleCategoryPress}
-              />
-            ))}
-          </View>
+          {loading ? (
+            <View style={styles.stateCard}>
+              <ActivityIndicator size="small" color="#1D4ED8" />
+              <Text style={styles.stateText}>Loading campus categories...</Text>
+            </View>
+          ) : errorMessage ? (
+            <View style={[styles.stateCard, styles.errorCard]}>
+              <Text style={styles.errorTitle}>Could not load categories</Text>
+              <Text style={styles.errorBody}>{errorMessage}</Text>
+            </View>
+          ) : categories.length === 0 ? (
+            <View style={styles.stateCard}>
+              <Text style={styles.emptyTitle}>No categories available</Text>
+              <Text style={styles.stateText}>
+                The campus catalogue is currently empty. Add categories in
+                Supabase to see them here.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.categoryGrid}>
+              {categories.map((category) => (
+                <CategoryCard
+                  key={category.id}
+                  category={category}
+                  onPress={handleCategoryPress}
+                />
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -275,5 +358,41 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     rowGap: 14,
     marginTop: 4,
+  },
+  stateCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  stateText: {
+    fontSize: 14,
+    color: '#475569',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  errorCard: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  errorTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#B91C1C',
+  },
+  errorBody: {
+    fontSize: 13,
+    color: '#991B1B',
+    textAlign: 'center',
+    lineHeight: 19,
   },
 });

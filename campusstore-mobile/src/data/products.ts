@@ -11,7 +11,7 @@ export const products: Product[] = [
   // Stationery & Notes
   {
     id: 'prod-1',
-    categoryId: 'stationery',
+    categoryId: '1',
     name: 'A4 Spiral Ruled Notebook Set',
     price: 180,
     quantity: 'Pack of 3 (200 pages each)',
@@ -20,7 +20,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-2',
-    categoryId: 'stationery',
+    categoryId: '1',
     name: 'Smooth Gel Pens & Pastel Highlighters',
     price: 145,
     quantity: '10-piece combo',
@@ -31,7 +31,7 @@ export const products: Product[] = [
   // Study Gear
   {
     id: 'prod-3',
-    categoryId: 'study-gear',
+    categoryId: '2',
     name: 'Foldable Aluminum Laptop Stand',
     price: 699,
     quantity: '1 unit + pouch',
@@ -40,7 +40,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-4',
-    categoryId: 'study-gear',
+    categoryId: '2',
     name: 'Rechargeable LED Clip-On Desk Lamp',
     price: 499,
     quantity: '1 lamp + USB-C cable',
@@ -51,7 +51,7 @@ export const products: Product[] = [
   // Dorm Snacks
   {
     id: 'prod-5',
-    categoryId: 'snacks',
+    categoryId: '3',
     name: 'Roasted Almonds & Trail Mix',
     price: 160,
     quantity: '200 g resealable pack',
@@ -60,7 +60,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-6',
-    categoryId: 'snacks',
+    categoryId: '3',
     name: 'Classic Instant Cup Noodles',
     price: 135,
     quantity: 'Pack of 3 cups (70 g each)',
@@ -71,7 +71,7 @@ export const products: Product[] = [
   // Bottles & Mugs
   {
     id: 'prod-7',
-    categoryId: 'bottles',
+    categoryId: '4',
     name: 'Insulated Stainless Steel Flask',
     price: 549,
     quantity: '750 ml',
@@ -80,7 +80,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-8',
-    categoryId: 'bottles',
+    categoryId: '4',
     name: 'Spill-Proof Travel Coffee Mug',
     price: 399,
     quantity: '350 ml',
@@ -91,7 +91,7 @@ export const products: Product[] = [
   // Room Essentials
   {
     id: 'prod-9',
-    categoryId: 'room',
+    categoryId: '5',
     name: '4-Socket Surge Protector Extension Board',
     price: 449,
     quantity: '2 m cord',
@@ -100,7 +100,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-10',
-    categoryId: 'room',
+    categoryId: '5',
     name: 'Foldable Fabric Desk & Closet Organizer',
     price: 329,
     quantity: 'Set of 2 bins',
@@ -111,7 +111,7 @@ export const products: Product[] = [
   // Lab & Calculators
   {
     id: 'prod-11',
-    categoryId: 'lab',
+    categoryId: '6',
     name: '240-Function Scientific Calculator',
     price: 799,
     quantity: '1 unit + slide cover',
@@ -120,7 +120,7 @@ export const products: Product[] = [
   },
   {
     id: 'prod-12',
-    categoryId: 'lab',
+    categoryId: '6',
     name: 'Cotton Lab Coat & Safety Goggles Kit',
     price: 599,
     quantity: '1 coat + 1 pair goggles',

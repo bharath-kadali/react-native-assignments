@@ -61,6 +61,7 @@ export type Product = {
 - **Assignment 6 — Build the CampusStore Database**: Added `database/schema.sql` defining `public.category` and `public.products` with identity primary keys, constraints, foreign-key protection, and Row Level Security enabled, plus `.env.example` and `.gitignore` protection for `.env`.
 - **Assignment 7 — Seed and Query a Real Campus Catalogue**: Added `database/seed.sql` (6 categories and 16 distinct products resolved dynamically by category name, including odd-count categories and items below ₹100) and `database/queries.sql` covering all 7 SQL exercises.
 - **Assignment 8 — Secure and Test the CampusStore Data API**: Added `database/permissions.sql` configuring read-only `SELECT` grants for `anon` and `authenticated`, revoking write privileges, and enabling public-read RLS policies on `category` and `products`.
+- **Assignment 9 — Connect Expo and Load Live Categories**: Installed `@supabase/supabase-js`, added `utils/supabase.ts` using `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY`, moved `Category` to `src/types/category.ts`, and updated `HomeScreen` to fetch live categories with loading, error, and empty states. *(Intermediate checkpoint: `src/app/category/[id].tsx` temporarily uses aligned local IDs `'1'`–`'6'` for local products until Assignment 10.)*
 
 ## Security Model (Assignment 8)
 

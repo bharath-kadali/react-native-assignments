@@ -13,11 +13,13 @@ import { useRouter } from 'expo-router';
 
 import { CategoryCard } from '@/components/CategoryCard';
 import { BottomTabInset } from '@/constants/theme';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import { supabase, supabaseConfigError } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { totalItems, cartItems } = useCart();
   const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -157,7 +159,15 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Shop by Category</Text>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>Shop by Category</Text>
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeText}>
+                Cart: {totalItems} ({cartItems.length}{' '}
+                {cartItems.length === 1 ? 'row' : 'rows'})
+              </Text>
+            </View>
+          </View>
           <Text style={styles.sectionIntro}>
             Tap a category below to browse campus essentials for your dorm,
             classes, and study sessions.
@@ -341,6 +351,25 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 12,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  cartBadge: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  cartBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1D4ED8',
   },
   sectionTitle: {
     fontSize: 20,

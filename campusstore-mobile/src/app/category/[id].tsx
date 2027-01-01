@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Pressable,
@@ -13,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ProductCard } from '@/components/ProductCard';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
 import { supabase, supabaseConfigError } from '../../../utils/supabase';
@@ -28,6 +28,8 @@ export default function CategoryDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const categoryId = Array.isArray(id) ? id[0] : id;
+  const { addToCart, decrementQuantity, getProductCount, totalItems, cartItems } =
+    useCart();
 
   const [category, setCategory] = useState<Category | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -138,13 +140,6 @@ export default function CategoryDetailScreen() {
     };
   }, [categoryId]);
 
-  function handleAdd(product: Product) {
-    Alert.alert(
-      'Cart Coming Soon',
-      `${product.name} (₹${product.price}) — cart functionality is coming soon!`
-    );
-  }
-
   function handleBackHome() {
     if (router.canGoBack()) {
       router.back();
@@ -218,7 +213,14 @@ export default function CategoryDetailScreen() {
             if ('isEmptyPlaceholder' in item) {
               return <View style={styles.emptyGridCell} />;
             }
-            return <ProductCard product={item} onAdd={handleAdd} />;
+            return (
+              <ProductCard
+                product={item}
+                count={getProductCount(item.id)}
+                onAdd={addToCart}
+                onDecrement={decrementQuantity}
+              />
+            );
           }}
           ListHeaderComponent={
             <View style={styles.bannerCard}>
@@ -239,10 +241,18 @@ export default function CategoryDetailScreen() {
               <View style={styles.bannerText}>
                 <Text style={styles.categoryEyebrow}>CATEGORY</Text>
                 <Text style={styles.categoryTitle}>{category.name}</Text>
-                <Text style={styles.itemCount}>
-                  {products.length}{' '}
-                  {products.length === 1 ? 'item' : 'items'} available
-                </Text>
+                <View style={styles.metaRow}>
+                  <Text style={styles.itemCount}>
+                    {products.length}{' '}
+                    {products.length === 1 ? 'item' : 'items'} available
+                  </Text>
+                  <View style={styles.cartBadge}>
+                    <Text style={styles.cartBadgeText}>
+                      Cart: {totalItems} ({cartItems.length}{' '}
+                      {cartItems.length === 1 ? 'row' : 'rows'})
+                    </Text>
+                  </View>
+                </View>
               </View>
             </View>
           }
@@ -321,6 +331,26 @@ const styles = StyleSheet.create({
   itemCount: {
     fontSize: 13,
     color: '#64748B',
+  },
+  metaRow: {
+    marginTop: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  cartBadge: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  cartBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1D4ED8',
   },
   emptyCard: {
     backgroundColor: '#FFFFFF',

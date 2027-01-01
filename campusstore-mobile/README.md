@@ -35,7 +35,10 @@ campusstore-mobile/
     components/
       CategoryCard.tsx
       ProductCard.tsx
+    context/
+      CartContext.tsx
     types/
+      cart.ts
       category.ts
       product.ts
   .env.example
@@ -89,6 +92,8 @@ export type Product = {
 - **Assignment 8 — Secure and Test the CampusStore Data API**: `database/permissions.sql` and Postman read/denied-write verification.
 - **Assignment 9 — Connect Expo and Load Live Categories**: `@supabase/supabase-js`, `utils/supabase.ts`, `src/types/category.ts`, and live `HomeScreen` fetch with loading/error/empty states.
 - **Assignment 10 — Complete the Live Product Catalogue**: `src/types/product.ts` (`category_id`), `Promise.all` + `maybeSingle` live queries in `category/[id].tsx`, layout-only empty grid cell for odd product counts, and removal of all local mock data files.
+- **Assignment 11 — Build a Shared Cart Foundation**: Added `src/types/cart.ts` (`CartItem`), `src/context/CartContext.tsx` (`CartProvider`, `useCart`, `addToCart`, `getProductCount`), wrapped root `Stack` in `src/app/_layout.tsx`, replaced the `ADD` alert with `addToCart`, and added temporary visible cart counts on `HomeScreen`, `CategoryDetailScreen`, and `ProductCard`.
+- **Assignment 12 — Make ADD Become a Quantity Selector**: Added immutable `decrementQuantity(productId)` (removes row at zero, no-op for unknown IDs) in `CartContext.tsx` and updated `ProductCard.tsx` to render `ADD` when count is 0 or an accessible `− / count / +` stepper when count > 0.
 
 ## Test Scenarios
 1. **Live categories & products**: Open **Home**, tap any category (e.g., an odd-count category with 3 items), and verify all matching products render in equal-width 2-column cards without stretching the last card.

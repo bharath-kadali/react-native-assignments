@@ -34,6 +34,7 @@ campusstore-mobile/
         [id].tsx
       cart.tsx
     components/
+      CartItemRow.tsx
       CategoryCard.tsx
       FloatingCartBar.tsx
       ProductCard.tsx
@@ -97,6 +98,7 @@ export type Product = {
 - **Assignment 11 — Build a Shared Cart Foundation**: Added `src/types/cart.ts` (`CartItem`), `src/context/CartContext.tsx` (`CartProvider`, `useCart`, `addToCart`, `getProductCount`), wrapped root `Stack` in `src/app/_layout.tsx`, replaced the `ADD` alert with `addToCart`, and added temporary visible cart counts on `HomeScreen`, `CategoryDetailScreen`, and `ProductCard`.
 - **Assignment 12 — Make ADD Become a Quantity Selector**: Added immutable `decrementQuantity(productId)` (removes row at zero, no-op for unknown IDs) in `CartContext.tsx` and updated `ProductCard.tsx` to render `ADD` when count is 0 or an accessible `− / count / +` stepper when count > 0.
 - **Assignment 13 — Build the Floating Cart Summary**: Derived `totalAmount` in `CartContext.tsx`, created `src/components/FloatingCartBar.tsx` (hidden when empty, formatted to 2 decimal places, navigates to `/cart`), added placeholder `src/app/cart.tsx`, and mounted the bar on `HomeScreen` and `CategoryDetailScreen` with reserved bottom padding.
+- **Assignment 14 — Build an Interactive Cart Screen**: Added `removeFromCart(productId)` and `clearCart()` in `CartContext.tsx`, created `src/components/CartItemRow.tsx`, and replaced `src/app/cart.tsx` with a `FlatList` of unique cart rows, line totals, confirmation-gated **Clear Cart**, footer totals, and a **Start Shopping** empty state.
 
 ## Test Scenarios
 1. **Live categories & products**: Open **Home**, tap any category (e.g., an odd-count category with 3 items), and verify all matching products render in equal-width 2-column cards without stretching the last card.

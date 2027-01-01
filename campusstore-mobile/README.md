@@ -99,6 +99,35 @@ export type Product = {
 - **Assignment 12 — Make ADD Become a Quantity Selector**: Added immutable `decrementQuantity(productId)` (removes row at zero, no-op for unknown IDs) in `CartContext.tsx` and updated `ProductCard.tsx` to render `ADD` when count is 0 or an accessible `− / count / +` stepper when count > 0.
 - **Assignment 13 — Build the Floating Cart Summary**: Derived `totalAmount` in `CartContext.tsx`, created `src/components/FloatingCartBar.tsx` (hidden when empty, formatted to 2 decimal places, navigates to `/cart`), added placeholder `src/app/cart.tsx`, and mounted the bar on `HomeScreen` and `CategoryDetailScreen` with reserved bottom padding.
 - **Assignment 14 — Build an Interactive Cart Screen**: Added `removeFromCart(productId)` and `clearCart()` in `CartContext.tsx`, created `src/components/CartItemRow.tsx`, and replaced `src/app/cart.tsx` with a `FlatList` of unique cart rows, line totals, confirmation-gated **Clear Cart**, footer totals, and a **Start Shopping** empty state.
+- **Assignment 15 — Complete and Harden the Shopping Flow**: Audited accessibility labels, list keys, safe-area spacing, and odd/even grids; fixed Stack history accumulation on **Start Shopping** (`router.dismissAll()` before `replace('/')`), added a `Number.isFinite` guard on derived `totalAmount`, and documented state contracts and regression results.
+
+## Cart State Architecture (Assignments 11–15)
+
+- **Single Provider**: `CartProvider` wraps the root `Stack` once in `src/app/_layout.tsx`, keeping basket state shared across `HomeScreen`, `CategoryDetailScreen`, `FloatingCartBar`, and `CartScreen`.
+- **State Shape**: `cartItems: CartItem[]`, where each `CartItem` is `{ product: Product; count: number }`.
+  - **Package quantity vs. selected count**: `product.quantity` (e.g., `"750 ml"`, `"Pack of 3"`) describes the store package size; `CartItem.count` tracks how many units the shopper has added to the basket.
+- **Action Contracts**:
+  - `addToCart(product: Product)`: Functional `setCartItems` update; appends `{ product, count: 1 }` if `product.id` is not present, or increments `count` immutably.
+  - `decrementQuantity(productId: string)`: Functional update; decrements `count` by 1 and removes the row via `filter` when `count` reaches 0 (no-op for unknown IDs).
+  - `removeFromCart(productId: string)`: Filters out the matching `product.id` row.
+  - `clearCart()`: Resets `cartItems` to `[]` after user confirmation.
+  - `getProductCount(productId: string)`: Returns the matching `count` or `0`.
+- **Derived Totals (Never Stored in State)**:
+  - `totalItems`: `cartItems.reduce((sum, item) => sum + item.count, 0)`
+  - `totalAmount`: `cartItems.reduce((sum, item) => sum + unitPrice * item.count, 0)` (formatted with `.toFixed(2)`).
+- **In-Memory Lifecycle**: The cart lives in React `useState` inside `CartProvider` with no `AsyncStorage` or database writes, so a full app reload/cold restart resets the cart to `[]` while leaving Supabase catalogue rows untouched.
+
+## Regression Matrix (Assignment 15)
+
+| Scenario | Expected Behavior | Status |
+| --- | --- | --- |
+| Add across 2+ categories | `ProductCard`, `CartContext`, `FloatingCartBar`, and `CartScreen` show matching counts & `₹XX.XX` totals | Verified |
+| Rapid `+` / `−` taps | Functional updates preserve every tap; `0` removes row and restores `ADD` | Verified |
+| Remove row & Clear Cart | `Remove` deletes only target row; `Cancel` on Clear keeps basket; `Confirm` empties cart & hides bar | Verified |
+| Start Shopping from Cart | `dismissAll()` + `replace('/')` returns cleanly to root Home without duplicate Stack history | Fixed & Verified |
+| Odd & even category grids | Odd-count categories keep half-width cards via layout-only `EmptyGridCell`; header shows real count | Verified |
+| Empty / 404 / network error | Distinct messages for valid empty category, `/category/999`, and missing `.env` / failed fetch | Verified |
+| Cold restart | In-memory cart resets to empty; Supabase catalogue data remains unchanged | Verified |
 
 ## Test Scenarios
 1. **Live categories & products**: Open **Home**, tap any category (e.g., an odd-count category with 3 items), and verify all matching products render in equal-width 2-column cards without stretching the last card.

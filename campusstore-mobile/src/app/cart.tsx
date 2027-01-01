@@ -47,6 +47,9 @@ export default function CartScreen() {
   }
 
   function handleStartShopping() {
+    if (router.canDismiss()) {
+      router.dismissAll();
+    }
     router.replace('/');
   }
 

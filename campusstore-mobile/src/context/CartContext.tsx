@@ -65,10 +65,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.count, 0);
-  const totalAmount = cartItems.reduce(
-    (sum, item) => sum + item.product.price * item.count,
-    0
-  );
+  const totalAmount = cartItems.reduce((sum, item) => {
+    const unitPrice = Number.isFinite(item.product.price)
+      ? item.product.price
+      : 0;
+    return sum + unitPrice * item.count;
+  }, 0);
 
   return (
     <CartContext.Provider

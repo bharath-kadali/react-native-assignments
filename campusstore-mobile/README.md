@@ -103,8 +103,6 @@ export type Product = {
 5. **Regression**: Verify **ADD** `"Cart Coming Soon"` alert, **Home** search preview + **Clear**, **Explore** tab, and **Back** navigation.
 6. **Image URL note**: External Unsplash image URLs require internet access on the device/emulator; `CategoryCard`, `ProductCard`, and `category/[id].tsx` include accessible initial-letter fallbacks if an image fails to load.
 
-## Screenshots
-- Add 2 screenshots of the running app here before submission.
 
 ## Run Locally
 ```bash

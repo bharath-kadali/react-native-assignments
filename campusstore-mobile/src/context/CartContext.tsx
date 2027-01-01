@@ -6,6 +6,7 @@ import type { Product } from '@/types/product';
 type CartContextValue = {
   cartItems: CartItem[];
   totalItems: number;
+  totalAmount: number;
   addToCart: (product: Product) => void;
   decrementQuantity: (productId: string) => void;
   getProductCount: (productId: string) => number;
@@ -52,12 +53,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.count, 0);
+  const totalAmount = cartItems.reduce(
+    (sum, item) => sum + item.product.price * item.count,
+    0
+  );
 
   return (
     <CartContext.Provider
       value={{
         cartItems,
         totalItems,
+        totalAmount,
         addToCart,
         decrementQuantity,
         getProductCount,

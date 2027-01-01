@@ -22,6 +22,13 @@ export default function RootLayout() {
               headerBackTitle: 'Home',
             }}
           />
+          <Stack.Screen
+            name="cart"
+            options={{
+              title: 'Your Cart',
+              headerBackTitle: 'Back',
+            }}
+          />
         </Stack>
       </CartProvider>
     </ThemeProvider>

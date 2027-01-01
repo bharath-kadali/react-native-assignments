@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
+import { FloatingCartBar } from '@/components/FloatingCartBar';
 import { ProductCard } from '@/components/ProductCard';
 import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
@@ -207,7 +208,10 @@ export default function CategoryDetailScreen() {
           keyExtractor={(item) => item.id}
           numColumns={2}
           columnWrapperStyle={styles.columnWrapper}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            totalItems > 0 && styles.listContentWithCartBar,
+          ]}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => {
             if ('isEmptyPlaceholder' in item) {
@@ -267,6 +271,8 @@ export default function CategoryDetailScreen() {
           }
         />
       )}
+
+      <FloatingCartBar bottomOffset={16} />
     </SafeAreaView>
   );
 }
@@ -279,6 +285,9 @@ const styles = StyleSheet.create({
   listContent: {
     padding: 16,
     paddingBottom: 32,
+  },
+  listContentWithCartBar: {
+    paddingBottom: 104,
   },
   columnWrapper: {
     justifyContent: 'space-between',

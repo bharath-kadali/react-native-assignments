@@ -32,8 +32,10 @@ campusstore-mobile/
         explore.tsx
       category/
         [id].tsx
+      cart.tsx
     components/
       CategoryCard.tsx
+      FloatingCartBar.tsx
       ProductCard.tsx
     context/
       CartContext.tsx
@@ -94,6 +96,7 @@ export type Product = {
 - **Assignment 10 — Complete the Live Product Catalogue**: `src/types/product.ts` (`category_id`), `Promise.all` + `maybeSingle` live queries in `category/[id].tsx`, layout-only empty grid cell for odd product counts, and removal of all local mock data files.
 - **Assignment 11 — Build a Shared Cart Foundation**: Added `src/types/cart.ts` (`CartItem`), `src/context/CartContext.tsx` (`CartProvider`, `useCart`, `addToCart`, `getProductCount`), wrapped root `Stack` in `src/app/_layout.tsx`, replaced the `ADD` alert with `addToCart`, and added temporary visible cart counts on `HomeScreen`, `CategoryDetailScreen`, and `ProductCard`.
 - **Assignment 12 — Make ADD Become a Quantity Selector**: Added immutable `decrementQuantity(productId)` (removes row at zero, no-op for unknown IDs) in `CartContext.tsx` and updated `ProductCard.tsx` to render `ADD` when count is 0 or an accessible `− / count / +` stepper when count > 0.
+- **Assignment 13 — Build the Floating Cart Summary**: Derived `totalAmount` in `CartContext.tsx`, created `src/components/FloatingCartBar.tsx` (hidden when empty, formatted to 2 decimal places, navigates to `/cart`), added placeholder `src/app/cart.tsx`, and mounted the bar on `HomeScreen` and `CategoryDetailScreen` with reserved bottom padding.
 
 ## Test Scenarios
 1. **Live categories & products**: Open **Home**, tap any category (e.g., an odd-count category with 3 items), and verify all matching products render in equal-width 2-column cards without stretching the last card.

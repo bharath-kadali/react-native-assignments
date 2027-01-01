@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 import { CategoryCard } from '@/components/CategoryCard';
+import { FloatingCartBar } from '@/components/FloatingCartBar';
 import { BottomTabInset } from '@/constants/theme';
 import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
@@ -146,7 +147,10 @@ export default function HomeScreen() {
       {/* Scrollable Main Content */}
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          totalItems > 0 && styles.scrollContentWithCartBar,
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.heroCard}>
@@ -204,6 +208,8 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
+
+      <FloatingCartBar bottomOffset={BottomTabInset + 12} />
     </SafeAreaView>
   );
 }
@@ -322,6 +328,9 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: BottomTabInset + 24,
     gap: 20,
+  },
+  scrollContentWithCartBar: {
+    paddingBottom: BottomTabInset + 96,
   },
   heroCard: {
     backgroundColor: '#EFF6FF',
